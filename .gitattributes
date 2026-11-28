@@ -1,2 +1,4 @@
 # cmd.exe needs Windows line endings in batch files, whatever Git's settings are.
 *.cmd text eol=crlf
+# The portable demo's README.txt is read on Windows, so it keeps Windows line endings too.
+portable_demo/README.txt text eol=crlf

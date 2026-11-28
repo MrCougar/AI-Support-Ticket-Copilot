@@ -13,3 +13,8 @@ __pycache__/
 
 # Secrets: never commit API keys
 .env
+
+# Portable demo: build_demo.py's work folder and ZIP, and the demo's own database
+build/
+dist/
+demo-data/

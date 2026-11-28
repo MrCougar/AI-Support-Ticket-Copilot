@@ -2,6 +2,40 @@
 
 A small support inbox built with Python, Flask, SQLite, and vanilla JavaScript. Google Gemini drafts the replies, an n8n workflow flags tickets that need priority review, and a person reviews and approves the replies.
 
+## Two ways to try it
+
+### 1. Try the Windows demo
+
+Nothing to install: the download includes everything it needs. You need 64-bit Windows 10 or 11.
+
+1. Download **[Ticket-Copilot-Demo-Windows.zip](https://github.com/MrCougar/AI-Support-Ticket-Copilot/releases/latest/download/Ticket-Copilot-Demo-Windows.zip)** from the [latest release](https://github.com/MrCougar/AI-Support-Ticket-Copilot/releases/latest).
+2. Right-click the ZIP, choose **Extract All**, then click **Extract**.
+3. In the extracted **Ticket Copilot Demo** folder, double-click **`Start Ticket Copilot Demo.cmd`**.
+4. Your browser opens the demo. Sign in with the password **`copilot-demo`**.
+
+The inbox already has a sample refund ticket with a saved draft reply and a **Priority review** flag. Edit the reply and click **Approve reply**, or create your own ticket under **New ticket**. You don't need Gemini or n8n for any of this.
+
+Leave the black window open while you use the demo, and close it to stop. Your changes are still there the next time you start it.
+
+**AI drafts for your own tickets:** close the black window. In the **Ticket Copilot Demo** folder, right-click an empty space and choose **Open in Terminal** (on Windows 10: Shift + right-click, **Open PowerShell window here**). Then run these two lines. The first asks for your own [Gemini API key](https://aistudio.google.com/apikey) without showing it. At the hidden prompt, **right-click to paste** (Ctrl+V can type an invisible character instead):
+
+```powershell
+$env:GEMINI_API_KEY = [Net.NetworkCredential]::new("", (Read-Host "Gemini API key" -AsSecureString)).Password
+& ".\Start Ticket Copilot Demo.cmd"
+```
+
+Sign in again and click **Generate draft** on your ticket. Priority flags for new tickets also need n8n (see option 2).
+
+### 2. Run with Gemini and n8n
+
+Run the app from the source code with your own Gemini API key and n8n workflow. Follow [Setup](#setup-windows-powershell), then [Start the demo on Windows](#start-the-demo-on-windows). The [Gemini API key](#gemini-api-key) and [n8n priority check](#n8n-priority-check) sections explain each service.
+
+A fresh source setup starts with an empty inbox, without the sample ticket. Submit a ticket, then click **Generate draft**: Gemini writes its category and draft reply. n8n then flags unapproved Billing tickets for priority review. Finally, a person edits the reply and approves it. Nothing is ever sent to the customer.
+
+![The Windows demo: the New ticket form, and the sample refund ticket with its Priority review flag, Billing category, and editable draft reply](docs/images/windows-demo-inbox.png)
+
+## What it does
+
 ![Wrong Pant Size refund ticket showing the Billing category, Priority review flag, and editable AI draft ready for approval](docs/images/wrong-pant-size.png)
 
 - **Milestone 1:** submit a customer ticket in the browser, see it in the inbox (newest first), and still see it after restarting the app.
@@ -9,6 +43,8 @@ A small support inbox built with Python, Flask, SQLite, and vanilla JavaScript. 
 - **Milestone 3:** edit the draft right in the inbox, then click **Approve reply**. The text is saved exactly as typed and the ticket is marked **Approved**. Gemini's original draft is kept separately for comparison. An approved reply is read-only, and the server refuses new drafts for that ticket. Approving only updates the app's database: it doesn't call Gemini or send anything to the customer.
 - **Milestone 4:** after a draft is saved, Flask asks your n8n workflow whether the ticket needs priority review. Flagged tickets that aren't approved yet show a **Priority review** label. Approving the reply clears the flag. **Check priority** asks n8n again about a saved draft, without generating a new one.
 - **Private demo sign-in:** the inbox and every ticket API route need a sign-in with a single demo password. **Sign out** ends the session.
+
+To build the demo ZIP yourself, see [Build the portable demo](#build-the-portable-demo).
 
 ## Setup (Windows PowerShell)
 
@@ -254,6 +290,20 @@ python -m pytest
 
 The tests use a temporary database, a simulated Gemini, and a simulated n8n webhook. They never touch `tickets.db`, need no API key or n8n, and never call the real services. They use their own test password and secret key, so they don't need your sign-in settings. The launcher tests simulate the prompts, the browser, and Waitress, and never read your saved settings.
 
+## Build the portable demo
+
+From the project folder, with the `.venv` set up, run:
+
+```powershell
+.\.venv\Scripts\python.exe build_demo.py
+```
+
+It writes `dist\Ticket-Copilot-Demo-Windows.zip` and prints its SHA-256. It needs internet the first time, to download Python's official embeddable package from python.org (the same version as your `.venv`). It checks that `python.exe` is signed by the Python Software Foundation, then installs the packages from `requirements.txt` (without pytest) at the versions in your `.venv`.
+
+Only the app files listed in `build_demo.py` are copied, plus `portable_demo\` (the `.cmd` and the reviewer's `README.txt`). Your `tickets.db`, `.env`, `.venv`, and saved launcher settings are never copied. Before zipping, the build checks every file and stops if it finds a database, a settings file, a Gemini key, a password hash, your settings' current values, or a path on your computer.
+
+To try the demo from the project without building it, run `.\.venv\Scripts\python.exe demo_launcher.py`. It keeps its database in `demo-data\`, which Git ignores.
+
 ## API
 
 Every route below needs a signed-in session. Without one, the server answers `401` with `{"error": "Sign in first."}` before it reads a ticket, changes anything, or calls Gemini or n8n.
@@ -308,4 +358,8 @@ The draft route is the one exception. If Gemini succeeds but the n8n check fails
 | `Start Ticket Copilot.cmd` | Double-click to start the demo on Windows: runs `launcher.py` with the project's `.venv` |
 | `launcher.py` | Asks once for missing settings, saves them encrypted outside the project, starts Waitress on 127.0.0.1:8080, and opens the browser |
 | `test_launcher.py` | Tests for the launcher's saved settings, first-launch questions, and start-up (prompts, browser, and Waitress are simulated) |
+| `demo_launcher.py` | The portable demo: its own database with the sample ticket, the public demo password, Waitress on 127.0.0.1:8765 |
+| `build_demo.py` | Builds the portable demo ZIP with Python's embeddable package, and checks it for local data and credentials |
+| `portable_demo/` | The demo's `Start Ticket Copilot Demo.cmd` and the reviewer's `README.txt`, copied into the ZIP |
+| `test_demo_launcher.py` | Tests for the demo's sample ticket, separate database, restart, and the build's safety check |
 | `.gitattributes` | Keeps Windows line endings in the `.cmd` file, which `cmd.exe` needs |

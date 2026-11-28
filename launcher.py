@@ -184,17 +184,17 @@ def ask_demo_password():
 # Starting the app
 # ---------------------------------------------------------------------------
 
-def portal_is_running():
-    """True if this app's sign-in page already answers on 127.0.0.1:8080."""
+def portal_is_running(url=PORTAL_URL):
+    """True if this app's sign-in page already answers at url (127.0.0.1:8080 unless given)."""
     try:
-        with urllib.request.urlopen(PORTAL_URL + "sign-in", timeout=2) as response:
+        with urllib.request.urlopen(url + "sign-in", timeout=2) as response:
             return b"AI Support Ticket Copilot" in response.read()
     except OSError:  # nothing listening, or a different program answered with an error
         return False
 
 
-def open_in_browser():
-    """Open the portal in the default browser, without handing the settings to the browser.
+def open_in_browser(url=PORTAL_URL):
+    """Open the portal at url in the default browser, without handing the settings to the browser.
 
     A program started from here gets a copy of this process's environment, which holds the
     Gemini key and the other settings (main() puts them there for the app). If the browser
@@ -203,19 +203,19 @@ def open_in_browser():
     """
     environment = {name: value for name, value in os.environ.items()
                    if name not in SETTING_NAMES + ["LOCALHOST_HTTP"]}
-    subprocess.run(["cmd.exe", "/c", "start", "", PORTAL_URL], env=environment,
+    subprocess.run(["cmd.exe", "/c", "start", "", url], env=environment,
                    creationflags=subprocess.CREATE_NO_WINDOW)
 
 
-def open_browser_when_ready():
+def open_browser_when_ready(url=PORTAL_URL):
     """Wait (up to 30 seconds) for the sign-in page to answer, then open it in the default browser."""
     for _ in range(60):
-        if portal_is_running():
-            open_in_browser()
-            print(f"Opened {PORTAL_URL} in your browser.")
+        if portal_is_running(url):
+            open_in_browser(url)
+            print(f"Opened {url} in your browser.")
             return
         time.sleep(0.5)
-    print(f"The app didn't answer within 30 seconds. Try opening {PORTAL_URL} yourself.")
+    print(f"The app didn't answer within 30 seconds. Try opening {url} yourself.")
 
 
 def n8n_is_listening(url):

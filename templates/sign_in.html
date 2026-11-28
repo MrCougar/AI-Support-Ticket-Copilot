@@ -16,6 +16,9 @@
   <main class="sign-in-layout">
     <section class="panel" aria-labelledby="sign-in-heading">
       <h2 id="sign-in-heading">Sign in</h2>
+      {% if sign_in_hint %}
+        <p class="sign-in-hint">{{ sign_in_hint }}</p>
+      {% endif %}
 
       <!-- app.py checks the password against DEMO_PASSWORD_HASH. The hidden csrf_token
            proves the form came from this page, not from another site. -->

@@ -77,6 +77,15 @@ body {
   margin-top: 16px;
 }
 
+/* Only the portable demo shows this: the demo password for reviewers */
+.sign-in-hint {
+  margin: 0 0 16px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  color: var(--text);
+  background: var(--accent-soft);
+}
+
 /* ---------- Layout: form on the left, inbox on the right ---------- */
 
 .layout {

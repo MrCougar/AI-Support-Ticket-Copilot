@@ -58,12 +58,15 @@ def read_sign_in_settings():
     return secret_key, password_hash
 
 
-def create_app(database_path=None):
+def create_app(database_path=None, sign_in_hint=None):
     """Build the Flask app.
 
     The tests pass in a temporary database_path. Waitress calls create_app() with no
     arguments, so then the DATABASE_PATH environment variable chooses the SQLite file,
     and without it the app uses tickets.db next to this file.
+
+    sign_in_hint is an optional line shown on the sign-in page. Only the portable demo
+    (demo_launcher.py) uses it, to show reviewers its demo password.
     """
     if database_path is None:
         database_path = os.environ.get("DATABASE_PATH", "").strip() or DEFAULT_DATABASE_PATH
@@ -87,6 +90,11 @@ def create_app(database_path=None):
     csrf = CSRFProtect(app)  # also gives the templates csrf_token()
     failed_sign_ins = sign_in_limits.FailedSignIns()  # wrong passwords per address, for rate limiting
     database.init_db(database_path)
+
+    @app.context_processor
+    def add_sign_in_hint():
+        """Give every template the sign-in hint (None, so nothing is shown, outside the demo)."""
+        return {"sign_in_hint": sign_in_hint}
 
     @app.before_request
     def require_sign_in():
